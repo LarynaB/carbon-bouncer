@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon Bouncer — Eco-Conscious AI Gatekeeper</title>
+<style>
+  :root { --bg:#060d0a; --panel:#0d1914; --border:#1b3328; --green:#34d399; --amber:#fbbf24; --red:#f87171; --text:#e2f2ea; --muted:#86a898; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+  .wrap { max-width:920px; margin:0 auto; padding:36px 20px 60px; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; color:var(--green); border:1px solid rgba(52,211,153,.35); background:rgba(52,211,153,.1); padding:4px 12px; border-radius:999px; margin-bottom:12px; }
+  h1 { font-size:38px; margin:0 0 8px; color:#fff; }
+  h1 span { color:var(--green); }
+  .sub { color:var(--muted); margin:0 0 24px; font-size:16px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:24px; }
+  .stat { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; text-align:center; }
+  .stat b { display:block; font-size:26px; color:var(--green); }
+  .stat span { font-size:12.5px; color:var(--muted); }
+  .box { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:20px; }
+  textarea { width:100%; min-height:84px; background:#050a08; border:1px solid var(--border); color:#fff; border-radius:10px; padding:12px; font:inherit; font-size:15px; resize:vertical; }
+  textarea:focus { outline:none; border-color:var(--green); }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  button { background:var(--green); color:#04120c; border:none; border-radius:10px; padding:11px 18px; font-weight:800; font-size:14.5px; cursor:pointer; }
+  button.chip { background:transparent; border:1px solid var(--border); color:var(--muted); font-weight:600; font-size:12.5px; padding:6px 11px; }
+  button.chip:hover { border-color:var(--green); color:#fff; }
+  .verdict { display:none; margin-top:18px; padding:16px; border-radius:12px; border:1px solid var(--border); background:#07120d; }
+  .verdict.show { display:block; }
+  .v-tag { display:inline-block; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; margin-bottom:8px; }
+  .v-BOUNCED_PYTHON { background:rgba(248,113,113,.15); color:var(--red); border:1px solid rgba(248,113,113,.4); }
+  .v-ROUTED_OLLAMA { background:rgba(52,211,153,.15); color:var(--green); border:1px solid rgba(52,211,153,.4); }
+  .v-VIP_CLOUD_GRANTED { background:rgba(251,191,36,.15); color:var(--amber); border:1px solid rgba(251,191,36,.4); }
+  .roast { font-weight:700; color:#fff; margin:6px 0 10px; font-size:15.5px; }
+  .ans { color:var(--text); background:#050a08; border:1px solid var(--border); padding:12px; border-radius:8px; font-size:14px; white-space:pre-wrap; }
+  .meta { font-size:12px; color:var(--muted); margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badge">Fly.io Hacksgiving 2026 · Sprites + TypeSafe AI (Jev) + Local Ollama</div>
+  <h1>🌲 <span>Carbon Bouncer</span></h1>
+  <p class="sub">Stop boiling datacenter water for prompts a 1-line script or local 1B model can answer. TypeSafe Jev judges complexity; code enforces the VIP rope.</p>
+
+  <div class="stats">
+    <div class="stat"><b id="s-bounced">0</b><span>Cloud Calls Bounced</span></div>
+    <div class="stat"><b id="s-wh">0 Wh</b><span>Electricity Saved</span></div>
+    <div class="stat"><b id="s-water">0 mL</b><span>Cooling Water Saved</span></div>
+    <div class="stat"><b id="s-co2">0 g</b><span>CO₂e Avoided</span></div>
+  </div>
+
+  <div class="box">
+    <textarea id="prompt" placeholder="Try pitching a prompt to the Carbon Bouncer..."></textarea>
+    <div class="controls">
+      <button id="go-btn" onclick="bounce()">Pitch to the Bouncer &rarr;</button>
+      <button class="chip" onclick="trySample('Convert 42 USD to cents and give me the unix timestamp')">Trivial Script</button>
+      <button class="chip" onclick="trySample('Write a friendly 2-sentence thank you email to a client')">Local Ollama</button>
+      <button class="chip" onclick="trySample('Design a distributed multi-agent consensus architecture with formal smart contract security audit invariants')">VIP Cloud Pass</button>
+    </div>
+
+    <div id="result" class="verdict">
+      <div id="v-tag" class="v-tag"></div>
+      <div id="v-roast" class="roast"></div>
+      <div id="v-ans" class="ans"></div>
+      <div id="v-meta" class="meta"></div>
+    </div>
+  </div>
+</div>
+<script>
+function renderStats(s) {
+  document.getElementById('s-bounced').textContent = s.bounced_count + ' / ' + s.total_prompts;
+  document.getElementById('s-wh').textContent = s.total_wh_saved + ' Wh';
+  document.getElementById('s-water').textContent = s.total_water_ml + ' mL';
+  document.getElementById('s-co2').textContent = s.total_co2_g + ' g';
+}
+function trySample(txt) { document.getElementById('prompt').value = txt; bounce(); }
+async function bounce() {
+  const prompt = document.getElementById('prompt').value.trim();
+  if (!prompt) return;
+  const btn = document.getElementById('go-btn');
+  btn.disabled = true; btn.textContent = 'Checking VIP list...';
+  try {
+    const r = await fetch('/api/bounce', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt })
+    });
+    const d = await r.json();
+    const tag = document.getElementById('v-tag');
+    tag.className = 'v-tag v-' + d.verdict;
+    tag.textContent = d.verdict.replaceAll('_', ' ');
+    document.getElementById('v-roast').textContent = d.roast;
+    document.getElementById('v-ans').textContent = d.answer;
+    document.getElementById('v-meta').textContent =
+      `Scorer: ${d.scorer} · P(deterministic)=${d.p_deterministic} · P(frontier)=${d.p_frontier} · Saved ${d.wh_saved} Wh / ${d.water_ml_saved} mL water · ${d.latency_ms}ms`;
+    document.getElementById('result').classList.add('show');
+    if (d.stats) renderStats(d.stats);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Pitch to the Bouncer →';
+  }
+}
+fetch('/api/stats').then(r => r.json()).then(renderStats).catch(() => {});
+</script>
+</body>
+</html>
