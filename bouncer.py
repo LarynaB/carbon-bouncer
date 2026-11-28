@@ -13,8 +13,8 @@ from typing import Any, Dict, Tuple
 import httpx
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "carbon_bouncer.db")
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "https://api.sprites.dev/v1/gateway/ollama/Xe7uPX7irZmSUKT8HkHd0A")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
 TYPESAFE_API_KEY = os.getenv("TYPESAFE_API_KEY", "").strip()
 TYPESAFE_API_URL = os.getenv("TYPESAFE_API_URL", "https://api.typesafe.ai/v1/ask")
 
@@ -148,23 +148,25 @@ async def score_with_typesafe_jev(prompt: str) -> Tuple[float, float, str]:
 
 
 async def run_local_ollama(prompt: str) -> str:
-    """Execute the prompt locally on Ollama (0 cloud credits)."""
+    """Execute the prompt via Fly.io Sprites Ollama Connector (or local Ollama)."""
     try:
         async with httpx.AsyncClient(timeout=25.0) as client:
             r = await client.post(
-                f"{OLLAMA_URL}/api/generate",
+                f"{OLLAMA_URL}/api/chat",
                 json={
                     "model": OLLAMA_MODEL,
-                    "prompt": f"Answer concisely in 2-4 sentences:\n\n{prompt}",
+                    "messages": [{"role": "user", "content": f"Answer concisely in 2-3 sentences:\n\n{prompt}"}],
                     "stream": False,
-                    "keep_alive": "30s",
                 },
             )
             if r.status_code == 200:
-                return (r.json().get("response") or "").strip()
+                data = r.json()
+                msg = (data.get("message") or {}).get("content") or data.get("response") or ""
+                if msg.strip():
+                    return msg.strip()
+            return f"[Ollama Gateway HTTP {r.status_code}: {r.text[:160]}]"
     except Exception as e:
-        return f"[Local Ollama unavailable at {OLLAMA_URL}: {e}]"
-    return "[Local Ollama returned empty response]"
+        return f"[Ollama unavailable at {OLLAMA_URL}: {e}]"
 
 
 async def evaluate_prompt(prompt: str) -> Dict[str, Any]:
