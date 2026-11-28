@@ -14,7 +14,7 @@ import httpx
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "carbon_bouncer.db")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "https://api.sprites.dev/v1/gateway/ollama/Xe7uPX7irZmSUKT8HkHd0A")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "glm-5.3-flash:cloud")
 TYPESAFE_API_KEY = os.getenv("TYPESAFE_API_KEY", "").strip()
 TYPESAFE_API_URL = os.getenv("TYPESAFE_API_URL", "https://api.typesafe.ai/v1/ask")
 
